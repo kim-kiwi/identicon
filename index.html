@@ -1,0 +1,108 @@
+<style>
+  canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    aspect-ratio: 1 / 1;
+    width: 20%;
+    border: 1px solid black;
+  }
+</style>
+<input id="input">
+<br>
+<canvas id="canv" width=8 height=8></canvas>
+<br>
+<select id="sym">
+  <option value="y-axis">좌우 대칭</option>
+  <option value="x-axis">상하 대칭</option>
+  <option value="xy-axis">상하좌우 대칭</option>
+  <option value="180">180도 회전 대칭</option>
+  <option value="90">90도 회전 대칭</option>
+</select>
+<input id="fill" value="v % 2 == 0">
+<br>
+<span id="output"></span>
+<script>
+  const input = document.querySelector("#input");
+  const canv = document.querySelector("#canv");
+  const fillInput = document.querySelector("#fill");
+  const ctx = canv.getContext("2d");
+  const sym = document.querySelector("#sym");
+  ctx.imageSmoothingEnabled = false;
+  async function digestMessage(message) {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(message);
+      const hash = await window.crypto.subtle.digest("SHA-256", data);
+      return new Uint8Array(hash);
+  }
+  const fill = (v) => eval(fillInput.value);
+  const symFn = {
+      "y-axis": (hash) => {
+          for (let y = 0; y < 8; ++y) {
+              for (let x = 0; x < 4; ++x) {
+                  if (fill(hash[x+y*4])) {
+                      ctx.fillStyle = `rgba(${hash[0]}, ${hash[1]}, ${hash[2]}, 0.2)`;
+                      ctx.fillRect(x,y,1,1);
+                      ctx.fillRect(7-x,y,1,1);
+                  }
+              }
+          }
+      },
+      "x-axis": (hash) => {
+          for (let y = 0; y < 4; ++y) {
+              for (let x = 0; x < 8; ++x) {
+                  if (fill(hash[x+y*4])) {
+                      ctx.fillStyle = `rgba(${hash[0]}, ${hash[1]}, ${hash[2]}, 0.2)`;
+                      ctx.fillRect(x,y,1,1);
+                      ctx.fillRect(x,7-y,1,1);
+                  }
+              }
+          }
+      },
+      "xy-axis": (hash) => {
+          for (let y = 0; y < 4; ++y) {
+              for (let x = 0; x < 4; ++x) {
+                  if (fill(hash[x+y*4])) {
+                      ctx.fillStyle = `rgba(${hash[0]}, ${hash[1]}, ${hash[2]}, 0.2)`;
+                      ctx.fillRect(x,y,1,1);
+                      ctx.fillRect(7-x,y,1,1);
+                      ctx.fillRect(x,7-y,1,1);
+                      ctx.fillRect(7-x,7-y,1,1);
+                  }
+              }
+          }
+      },
+      "180": (hash) => {
+          for (let y = 0; y < 8; ++y) {
+              for (let x = 0; x < 4; ++x) {
+                  if (fill(hash[x+y*4])) {
+                      ctx.fillStyle = `rgba(${hash[0]}, ${hash[1]}, ${hash[2]}, 0.2)`;
+                      ctx.fillRect(x,y,1,1);
+                      ctx.fillRect(7-x,7-y,1,1);
+                  }
+              }
+          }
+      },
+      "90": (hash) => {
+          for (let y = 0; y < 4; ++y) {
+              for (let x = 0; x < 4; ++x) {
+                  if (fill(hash[x+y*4])) {
+                      ctx.fillStyle = `rgba(${hash[0]}, ${hash[1]}, ${hash[2]}, 0.2)`;
+                      ctx.fillRect(x,y,1,1);
+                      ctx.fillRect(y,7-x,1,1);
+                      ctx.fillRect(7-x,7-y,1,1);
+                      ctx.fillRect(7-y,x,1,1);
+                  }
+              }
+          }
+      },
+  };
+  async function render() {
+      const hash = await digestMessage(input.value);
+      ctx.clearRect(0,0,canv.width,canv.height);
+      output.textContent = hash;
+      symFn[sym.value](hash);
+  }
+  input.oninput = render;
+  sym.oninput = render;
+  fillInput.onchange = render;
+</script>
